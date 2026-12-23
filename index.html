@@ -1,0 +1,409 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>GapFinder — Project Brief Review</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Newsreader:ital,opsz,wght@0,6..72,500;0,6..72,600;0,6..72,700;1,6..72,500&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="css/styles.css" />
+</head>
+<body>
+  <div class="app-shell">
+    <!-- Top Navigation Bar -->
+    <header class="topbar" role="banner">
+      <div class="topbar-inner">
+        <div class="brand">
+          <div class="brand-mark" aria-hidden="true">G</div>
+          <div class="brand-text">
+            <span class="brand-name">GapFinder</span>
+            <span class="brand-sub">Project Brief Review</span>
+          </div>
+        </div>
+
+        <nav class="workspace-nav" aria-label="Workspace sections">
+          <button type="button" class="nav-tab is-active" data-section="analyse">
+            <span class="nav-step">1</span>
+            <span>Analyse</span>
+          </button>
+          <button type="button" class="nav-tab" data-section="findings">
+            <span class="nav-step">2</span>
+            <span>Findings</span>
+            <span class="nav-badge" id="nav-badge-findings">0</span>
+          </button>
+          <button type="button" class="nav-tab" data-section="brief">
+            <span class="nav-step">3</span>
+            <span>Project Brief</span>
+          </button>
+          <button type="button" class="nav-tab" data-section="checklist">
+            <span class="nav-step">4</span>
+            <span>Checklist</span>
+            <span class="nav-badge" id="nav-badge-checklist">0</span>
+          </button>
+          <button type="button" class="nav-tab" data-section="questions">
+            <span class="nav-step">5</span>
+            <span>Client Questions</span>
+            <span class="nav-badge" id="nav-badge-questions">0</span>
+          </button>
+        </nav>
+
+        <div class="topbar-actions">
+          <span class="privacy-pill" title="All analysis runs deterministically in your browser. Nothing is uploaded.">
+            <span class="privacy-dot" aria-hidden="true"></span>
+            Local analysis
+          </span>
+          <button type="button" class="btn btn-primary btn-sm" id="btn-new-analysis">
+            New Analysis
+          </button>
+        </div>
+      </div>
+    </header>
+
+    <!-- Results Summary Strip (Visible after analysis) -->
+    <section class="summary-strip is-hidden" id="summary-strip" aria-label="Analysis overview">
+      <div class="summary-inner">
+        <div class="summary-metrics">
+          <div class="metric-item">
+            <span class="metric-value" id="metric-total">0</span>
+            <span class="metric-label">Total Findings</span>
+          </div>
+          <div class="metric-divider" aria-hidden="true"></div>
+          <div class="metric-item metric-confirmed">
+            <span class="metric-value" id="metric-confirmed">0</span>
+            <span class="metric-label">Confirmed</span>
+          </div>
+          <div class="metric-item metric-unclear">
+            <span class="metric-value" id="metric-unclear">0</span>
+            <span class="metric-label">Unclear</span>
+          </div>
+          <div class="metric-item metric-missing">
+            <span class="metric-value" id="metric-missing">0</span>
+            <span class="metric-label">Missing</span>
+          </div>
+        </div>
+        <div class="progress-wrap" aria-label="Workflow progress">
+          <span class="progress-label" id="progress-label">Step 1 of 5 · Analyse</span>
+          <div class="progress-track">
+            <div class="progress-fill" id="progress-fill" style="width: 20%;"></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Main Workspace -->
+    <main class="main-container" id="main-container">
+      <!-- SECTION 1: ANALYSE -->
+      <section class="workspace-section is-active" id="section-analyse" aria-labelledby="heading-analyse">
+        <div class="section-header">
+          <div>
+            <span class="section-kicker">Step 01 · Input &amp; Inspection</span>
+            <h1 id="heading-analyse">Analyse Client Request</h1>
+            <p class="section-desc">
+              Paste an informal client message below. GapFinder extracts confirmed requirements, flags vague phrases, and identifies missing project details—without inventing anything.
+            </p>
+          </div>
+        </div>
+
+        <div class="analyse-grid">
+          <!-- Input Card -->
+          <div class="card input-card">
+            <div class="card-header">
+              <h2>Client Message</h2>
+              <button type="button" class="btn btn-tertiary btn-sm" id="btn-sample-request">
+                Try Sample Request
+              </button>
+            </div>
+            <div class="card-body">
+              <label for="client-message-input" class="sr-only">Paste client project request</label>
+              <textarea
+                id="client-message-input"
+                class="message-textarea"
+                rows="8"
+                placeholder="Paste a client email, Slack message, or brief here...&#10;&#10;Example: Build a modern website quickly for our local bakery with a contact form and mobile support. We will send the logo later."
+              ></textarea>
+
+              <div class="legend-row" aria-label="Classification colour guide">
+                <div class="legend-item">
+                  <span class="legend-swatch swatch-confirmed"></span>
+                  <span><strong>Confirmed:</strong> Explicitly stated in text</span>
+                </div>
+                <div class="legend-item">
+                  <span class="legend-swatch swatch-unclear"></span>
+                  <span><strong>Unclear:</strong> Vague or ambiguous phrase</span>
+                </div>
+                <div class="legend-item">
+                  <span class="legend-swatch swatch-missing"></span>
+                  <span><strong>Missing:</strong> Absent — marked "To be confirmed"</span>
+                </div>
+              </div>
+
+              <div class="input-actions">
+                <span class="char-count" id="char-count">0 characters</span>
+                <button type="button" class="btn btn-primary" id="btn-analyse">
+                  Analyse Request
+                </button>
+              </div>
+            </div>
+          </div>
+
+          <!-- Highlighted Original Message & Inspector -->
+          <div class="card highlighter-card">
+            <div class="card-header">
+              <h2>Original Message Highlighter</h2>
+              <span class="card-hint" id="highlighter-hint">Run analysis to inspect phrases</span>
+            </div>
+            <div class="card-body">
+              <div class="empty-state" id="highlighter-empty">
+                <p class="empty-title">No message analysed yet</p>
+                <p class="empty-text">
+                  Click <strong>Try Sample Request</strong> and then <strong>Analyse Request</strong> to inspect colour-coded highlights and phrase explanations here.
+                </p>
+              </div>
+
+              <div class="highlighter-content is-hidden" id="highlighter-content">
+                <p class="helper-note">Click any highlighted phrase to inspect why it was flagged.</p>
+                <div class="highlighted-message" id="highlighted-message" tabindex="0"></div>
+
+                <div class="phrase-inspector" id="phrase-inspector">
+                  <div class="inspector-placeholder">
+                    Select a highlighted phrase above to view its classification and explanation.
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="section-footer is-hidden" id="analyse-footer">
+          <span></span>
+          <button type="button" class="btn btn-secondary" data-goto="findings">
+            Next: Review Findings &rarr;
+          </button>
+        </div>
+      </section>
+
+      <!-- SECTION 2: FINDINGS -->
+      <section class="workspace-section" id="section-findings" aria-labelledby="heading-findings">
+        <div class="section-header">
+          <div>
+            <span class="section-kicker">Step 02 · Classification Audit</span>
+            <h1 id="heading-findings">Findings Breakdown</h1>
+            <p class="section-desc">
+              Review Confirmed, Unclear, and Missing items. Edit labels, reclassify items, or add your own findings—downstream outputs update automatically.
+            </p>
+          </div>
+          <button type="button" class="btn btn-tertiary btn-sm" id="btn-toggle-add-finding">
+            + Add Finding
+          </button>
+        </div>
+
+        <!-- Add Finding Form -->
+        <div class="card add-finding-card is-hidden" id="add-finding-form">
+          <div class="card-header">
+            <h3>Add Manual Finding</h3>
+            <button type="button" class="btn btn-tertiary btn-sm" id="btn-cancel-add-finding">Cancel</button>
+          </div>
+          <div class="card-body form-grid">
+            <div class="form-field">
+              <label for="add-finding-type">Classification</label>
+              <select id="add-finding-type">
+                <option value="confirmed">Confirmed</option>
+                <option value="unclear">Unclear</option>
+                <option value="missing">Missing</option>
+              </select>
+            </div>
+            <div class="form-field">
+              <label for="add-finding-category">Category</label>
+              <input type="text" id="add-finding-category" placeholder="e.g. Required Features, Budget" />
+            </div>
+            <div class="form-field form-field-wide">
+              <label for="add-finding-label">Requirement / Finding Title</label>
+              <input type="text" id="add-finding-label" placeholder="e.g. Multi-currency checkout support" />
+            </div>
+            <div class="form-field form-field-wide">
+              <label for="add-finding-quote">Exact Quote (or leave blank for Missing)</label>
+              <input type="text" id="add-finding-quote" placeholder="Exact phrase from client message" />
+            </div>
+            <div class="form-field form-field-wide">
+              <label for="add-finding-explanation">Explanation</label>
+              <input type="text" id="add-finding-explanation" placeholder="Why this matters or needs clarification" />
+            </div>
+            <div class="form-actions">
+              <button type="button" class="btn btn-primary btn-sm" id="btn-save-add-finding">Save Finding</button>
+            </div>
+          </div>
+        </div>
+
+        <div id="findings-empty" class="card empty-state-card">
+          <p class="empty-title">No findings to display</p>
+          <p class="empty-text">Analyse a client request in Step 1 to generate Confirmed, Unclear, and Missing findings.</p>
+          <button type="button" class="btn btn-secondary btn-sm" data-goto="analyse">Go to Analyse</button>
+        </div>
+
+        <div class="findings-columns is-hidden" id="findings-columns">
+          <div class="finding-group">
+            <div class="group-header group-confirmed">
+              <h2>Confirmed</h2>
+              <span class="group-count" id="count-confirmed">0</span>
+            </div>
+            <div class="finding-list" id="list-confirmed"></div>
+          </div>
+
+          <div class="finding-group">
+            <div class="group-header group-unclear">
+              <h2>Unclear</h2>
+              <span class="group-count" id="count-unclear">0</span>
+            </div>
+            <div class="finding-list" id="list-unclear"></div>
+          </div>
+
+          <div class="finding-group">
+            <div class="group-header group-missing">
+              <h2>Missing</h2>
+              <span class="group-count" id="count-missing">0</span>
+            </div>
+            <div class="finding-list" id="list-missing"></div>
+          </div>
+        </div>
+
+        <div class="section-footer">
+          <button type="button" class="btn btn-tertiary" data-goto="analyse">&larr; Back to Analyse</button>
+          <button type="button" class="btn btn-secondary" data-goto="brief">Next: Project Brief &rarr;</button>
+        </div>
+      </section>
+
+      <!-- SECTION 3: PROJECT BRIEF -->
+      <section class="workspace-section" id="section-brief" aria-labelledby="heading-brief">
+        <div class="section-header">
+          <div>
+            <span class="section-kicker">Step 03 · Scoping Document</span>
+            <h1 id="heading-brief">Structured Project Brief</h1>
+            <p class="section-desc">
+              Populated strictly from supported client statements. Unconfirmed fields remain marked <strong>To be confirmed</strong>. Click any field to edit directly.
+            </p>
+          </div>
+          <button type="button" class="btn btn-tertiary btn-sm" id="btn-copy-brief">
+            Copy Brief
+          </button>
+        </div>
+
+        <div id="brief-empty" class="card empty-state-card">
+          <p class="empty-title">Project brief not generated yet</p>
+          <p class="empty-text">Analyse a client request in Step 1 to generate an editable structured brief.</p>
+          <button type="button" class="btn btn-secondary btn-sm" data-goto="analyse">Go to Analyse</button>
+        </div>
+
+        <div class="card brief-card is-hidden" id="brief-container">
+          <div class="brief-doc-header">
+            <h2 class="brief-doc-title">Project Scope &amp; Brief</h2>
+            <span class="brief-doc-meta">Editable Working Draft · Evidence-Backed</span>
+          </div>
+          <div class="brief-grid" id="brief-grid"></div>
+        </div>
+
+        <div class="section-footer">
+          <button type="button" class="btn btn-tertiary" data-goto="findings">&larr; Back to Findings</button>
+          <button type="button" class="btn btn-secondary" data-goto="checklist">Next: Checklist &rarr;</button>
+        </div>
+      </section>
+
+      <!-- SECTION 4: CHECKLIST -->
+      <section class="workspace-section" id="section-checklist" aria-labelledby="heading-checklist">
+        <div class="section-header">
+          <div>
+            <span class="section-kicker">Step 04 · Execution Scope</span>
+            <h1 id="heading-checklist">Deliverables Checklist</h1>
+            <p class="section-desc">
+              Track confirmed deliverables and add custom scope items. Checked states are preserved throughout your session.
+            </p>
+          </div>
+          <button type="button" class="btn btn-tertiary btn-sm" id="btn-copy-checklist">
+            Copy Checklist
+          </button>
+        </div>
+
+        <div id="checklist-empty" class="card empty-state-card">
+          <p class="empty-title">No deliverables generated yet</p>
+          <p class="empty-text">Analyse a client request in Step 1 to build your deliverables checklist.</p>
+          <button type="button" class="btn btn-secondary btn-sm" data-goto="analyse">Go to Analyse</button>
+        </div>
+
+        <div class="card checklist-card is-hidden" id="checklist-container">
+          <div class="checklist-toolbar">
+            <div class="checklist-progress-group">
+              <span class="checklist-progress" id="checklist-progress">0 of 0 completed</span>
+              <div class="checklist-progress-track" aria-hidden="true">
+                <div class="checklist-progress-fill" id="checklist-progress-fill"></div>
+              </div>
+            </div>
+            <div class="add-inline-form">
+              <label for="new-checklist-input" class="sr-only">New deliverable item</label>
+              <input type="text" id="new-checklist-input" placeholder="Add a custom deliverable..." />
+              <button type="button" class="btn btn-secondary btn-sm" id="btn-add-checklist">Add</button>
+            </div>
+          </div>
+          <ul class="checklist-list" id="checklist-list"></ul>
+        </div>
+
+        <div class="section-footer">
+          <button type="button" class="btn btn-tertiary" data-goto="brief">&larr; Back to Project Brief</button>
+          <button type="button" class="btn btn-secondary" data-goto="questions">Next: Client Questions &rarr;</button>
+        </div>
+      </section>
+
+      <!-- SECTION 5: CLIENT QUESTIONS -->
+      <section class="workspace-section" id="section-questions" aria-labelledby="heading-questions">
+        <div class="section-header">
+          <div>
+            <span class="section-kicker">Step 05 · Client Alignment</span>
+            <h1 id="heading-questions">Prioritised Client Questions</h1>
+            <p class="section-desc">
+              Actionable questions generated from Unclear and Missing findings, ordered by project risk. Edit, remove, or copy individual or all questions.
+            </p>
+          </div>
+          <button type="button" class="btn btn-primary btn-sm" id="btn-copy-all-questions">
+            Copy All Questions
+          </button>
+        </div>
+
+        <div id="questions-empty" class="card empty-state-card">
+          <p class="empty-title">No client questions generated yet</p>
+          <p class="empty-text">Analyse a client request in Step 1 to generate prioritised follow-up questions.</p>
+          <button type="button" class="btn btn-secondary btn-sm" data-goto="analyse">Go to Analyse</button>
+        </div>
+
+        <div class="questions-workspace is-hidden" id="questions-container">
+          <div class="card add-question-card">
+            <div class="add-inline-form">
+              <label for="new-question-input" class="sr-only">New client question</label>
+              <input type="text" id="new-question-input" placeholder="Add a custom question for the client..." />
+              <select id="new-question-priority" aria-label="Question priority">
+                <option value="high">High priority</option>
+                <option value="medium" selected>Medium priority</option>
+                <option value="low">Low priority</option>
+              </select>
+              <button type="button" class="btn btn-secondary btn-sm" id="btn-add-question">Add Question</button>
+            </div>
+          </div>
+
+          <div class="questions-groups" id="questions-groups"></div>
+        </div>
+
+        <div class="section-footer">
+          <button type="button" class="btn btn-tertiary" data-goto="checklist">&larr; Back to Checklist</button>
+          <button type="button" class="btn btn-tertiary" data-goto="analyse">Review Original Message</button>
+        </div>
+      </section>
+    </main>
+
+    <!-- Toast Notification -->
+    <div class="toast" id="toast" role="status" aria-live="polite"></div>
+  </div>
+
+  <script defer src="js/analyzer.js"></script>
+  <script defer src="js/state.js"></script>
+  <script defer src="js/renderer.js"></script>
+  <script defer src="js/app.js"></script>
+</body>
+</html>
