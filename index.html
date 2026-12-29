@@ -10,6 +10,7 @@
   <link rel="stylesheet" href="css/styles.css" />
 </head>
 <body>
+  <a href="#main-container" class="skip-link">Skip to main workspace</a>
   <div class="app-shell">
     <!-- Top Navigation Bar -->
     <header class="topbar" role="banner">
@@ -22,27 +23,27 @@
           </div>
         </div>
 
-        <nav class="workspace-nav" aria-label="Workspace sections">
-          <button type="button" class="nav-tab is-active" data-section="analyse">
-            <span class="nav-step">1</span>
+        <nav class="workspace-nav" aria-label="Workspace steps">
+          <button type="button" class="nav-tab is-active" data-section="analyse" aria-current="step" aria-controls="section-analyse">
+            <span class="nav-step" aria-hidden="true">1</span>
             <span>Analyse</span>
           </button>
-          <button type="button" class="nav-tab" data-section="findings">
-            <span class="nav-step">2</span>
+          <button type="button" class="nav-tab" data-section="findings" aria-controls="section-findings">
+            <span class="nav-step" aria-hidden="true">2</span>
             <span>Findings</span>
             <span class="nav-badge" id="nav-badge-findings">0</span>
           </button>
-          <button type="button" class="nav-tab" data-section="brief">
-            <span class="nav-step">3</span>
+          <button type="button" class="nav-tab" data-section="brief" aria-controls="section-brief">
+            <span class="nav-step" aria-hidden="true">3</span>
             <span>Project Brief</span>
           </button>
-          <button type="button" class="nav-tab" data-section="checklist">
-            <span class="nav-step">4</span>
+          <button type="button" class="nav-tab" data-section="checklist" aria-controls="section-checklist">
+            <span class="nav-step" aria-hidden="true">4</span>
             <span>Checklist</span>
             <span class="nav-badge" id="nav-badge-checklist">0</span>
           </button>
-          <button type="button" class="nav-tab" data-section="questions">
-            <span class="nav-step">5</span>
+          <button type="button" class="nav-tab" data-section="questions" aria-controls="section-questions">
+            <span class="nav-step" aria-hidden="true">5</span>
             <span>Client Questions</span>
             <span class="nav-badge" id="nav-badge-questions">0</span>
           </button>
@@ -53,8 +54,11 @@
             <span class="privacy-dot" aria-hidden="true"></span>
             Local analysis
           </span>
+          <button type="button" class="btn btn-secondary btn-sm is-hidden" id="btn-save-snapshot">
+            Save Snapshot
+          </button>
           <button type="button" class="btn btn-primary btn-sm" id="btn-new-analysis">
-            New Analysis
+            New Project
           </button>
         </div>
       </div>
@@ -181,6 +185,73 @@
             Next: Review Findings &rarr;
           </button>
         </div>
+
+        <!-- Client Follow-Up Reply & Diff -->
+        <div class="card followup-card is-hidden" id="followup-card">
+          <div class="card-header">
+            <div>
+              <h2>Client Follow-Up Reply &amp; Diff</h2>
+              <span class="card-hint">Original client request is preserved separately. Paste a client reply to analyze, update outputs, and save a new version.</span>
+            </div>
+          </div>
+          <div class="card-body">
+            <label for="followup-reply-input" class="field-label">Client Follow-Up Message</label>
+            <textarea
+              id="followup-reply-input"
+              class="message-textarea message-textarea-sm"
+              rows="4"
+              placeholder="Paste the client's follow-up reply here..."
+            ></textarea>
+            <div class="input-actions">
+              <span class="char-count" id="followup-count">0 replies analysed</span>
+              <button type="button" class="btn btn-primary btn-sm" id="btn-analyse-followup">
+                Analyze &amp; Save Reply
+              </button>
+            </div>
+            <div class="followup-diff-output is-hidden" id="followup-diff-output" aria-live="polite"></div>
+          </div>
+        </div>
+
+        <!-- Versioned Snapshots & Comparison -->
+        <div class="card snapshots-card is-hidden" id="snapshots-card">
+          <div class="card-header">
+            <div>
+              <h2>Versioned Snapshots &amp; Comparison</h2>
+              <span class="card-hint">Each project has its own isolated version history saved in your browser.</span>
+            </div>
+            <div class="header-actions-group">
+              <div class="project-switcher">
+                <label for="project-select" class="sr-only">Switch active project</label>
+                <select id="project-select" aria-label="Switch active project"></select>
+              </div>
+              <button type="button" class="btn btn-primary btn-sm is-hidden" id="btn-save-snapshot-panel">
+                Save Snapshot
+              </button>
+            </div>
+          </div>
+          <div class="card-body">
+            <div class="snapshots-layout">
+              <div class="snapshots-list-pane">
+                <h3 class="subpanel-title">Saved Versions</h3>
+                <div class="snapshots-list" id="snapshots-list"></div>
+              </div>
+              <div class="snapshots-compare-pane">
+                <h3 class="subpanel-title">Compare Versions</h3>
+                <div class="compare-selectors">
+                  <div class="form-field">
+                    <label for="compare-version-a">Baseline Version</label>
+                    <select id="compare-version-a"></select>
+                  </div>
+                  <div class="form-field">
+                    <label for="compare-version-b">Updated Version</label>
+                    <select id="compare-version-b"></select>
+                  </div>
+                </div>
+                <div class="version-diff-output" id="version-diff-output" aria-live="polite"></div>
+              </div>
+            </div>
+          </div>
+        </div>
       </section>
 
       <!-- SECTION 2: FINDINGS -->
@@ -283,9 +354,17 @@
               Populated strictly from supported client statements. Unconfirmed fields remain marked <strong>To be confirmed</strong>. Click any field to edit directly.
             </p>
           </div>
-          <button type="button" class="btn btn-tertiary btn-sm" id="btn-copy-brief">
-            Copy Brief
-          </button>
+          <div class="header-actions-group">
+            <button type="button" class="btn btn-tertiary btn-sm" id="btn-copy-brief">
+              Copy Brief
+            </button>
+            <button type="button" class="btn btn-tertiary btn-sm" id="btn-download-md">
+              Download Markdown (.md)
+            </button>
+            <button type="button" class="btn btn-secondary btn-sm" id="btn-print-brief">
+              Print / Save as PDF
+            </button>
+          </div>
         </div>
 
         <div id="brief-empty" class="card empty-state-card">
@@ -388,6 +467,39 @@
           </div>
 
           <div class="questions-groups" id="questions-groups"></div>
+
+          <!-- Client Reply Templates -->
+          <div class="card reply-templates-card" id="reply-templates-card">
+            <div class="card-header">
+              <div>
+                <h2>Client Reply Templates</h2>
+                <span class="card-hint">Editable templates using placeholders for unconfirmed items. Review before copying.</span>
+              </div>
+            </div>
+            <div class="card-body templates-grid">
+              <div class="template-item">
+                <div class="template-header">
+                  <label for="template-scope-hold">1. Scope Hold</label>
+                  <button type="button" class="btn btn-tertiary btn-sm" data-copy-template="scopeHold">Copy Template</button>
+                </div>
+                <textarea id="template-scope-hold" class="brief-input template-textarea" rows="6" data-template-key="scopeHold"></textarea>
+              </div>
+              <div class="template-item">
+                <div class="template-header">
+                  <label for="template-deposit-gate">2. Deposit Gate</label>
+                  <button type="button" class="btn btn-tertiary btn-sm" data-copy-template="depositGate">Copy Template</button>
+                </div>
+                <textarea id="template-deposit-gate" class="brief-input template-textarea" rows="6" data-template-key="depositGate"></textarea>
+              </div>
+              <div class="template-item">
+                <div class="template-header">
+                  <label for="template-range-quote">3. Range Quote</label>
+                  <button type="button" class="btn btn-tertiary btn-sm" data-copy-template="rangeQuote">Copy Template</button>
+                </div>
+                <textarea id="template-range-quote" class="brief-input template-textarea" rows="6" data-template-key="rangeQuote"></textarea>
+              </div>
+            </div>
+          </div>
         </div>
 
         <div class="section-footer">
@@ -399,7 +511,24 @@
 
     <!-- Toast Notification -->
     <div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+    <!-- Accessible Confirmation Dialog for Clear / New Project -->
+    <div class="modal-backdrop is-hidden" id="confirm-modal" role="dialog" aria-modal="true" aria-labelledby="confirm-modal-title" aria-describedby="confirm-modal-desc">
+      <div class="modal-card">
+        <h2 id="confirm-modal-title">Start a New Project?</h2>
+        <p id="confirm-modal-desc">
+          This will clear the current client request, findings, edited brief, and checklist from the active workspace. Saved version snapshots in browser storage will remain intact.
+        </p>
+        <div class="modal-actions">
+          <button type="button" class="btn btn-tertiary btn-sm" id="btn-cancel-clear">Cancel</button>
+          <button type="button" class="btn btn-primary btn-sm" id="btn-confirm-clear">Clear &amp; Start New Project</button>
+        </div>
+      </div>
+    </div>
   </div>
+
+  <!-- Print-Only Read-Only Brief Sheet -->
+  <article class="print-only print-sheet" id="print-sheet" aria-hidden="true"></article>
 
   <script defer src="js/analyzer.js"></script>
   <script defer src="js/state.js"></script>

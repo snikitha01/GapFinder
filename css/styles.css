@@ -17,7 +17,7 @@
 
   --ink-black: #191916;
   --ink-charcoal: #383630;
-  --ink-muted: #6E6A60;
+  --ink-muted: #59554C;
 
   --accent-orange: #B6532D;
   --accent-orange-hover: #9B4321;
@@ -80,6 +80,29 @@ html, body {
 
 .is-hidden {
   display: none !important;
+}
+
+.skip-link {
+  position: absolute;
+  left: -9999px;
+  top: 0;
+  background: var(--ink-black);
+  color: var(--bg-light-cream);
+  padding: 0.65rem 1rem;
+  font-weight: 600;
+  z-index: 200;
+  border-radius: 0 0 var(--radius-sm) 0;
+}
+
+.skip-link:focus {
+  left: 0;
+  outline: 2px solid var(--accent-orange);
+  outline-offset: 2px;
+}
+
+:focus-visible {
+  outline: 2px solid var(--accent-orange);
+  outline-offset: 2px;
 }
 
 /* ==========================================================================
@@ -1379,12 +1402,387 @@ mark.is-selected {
 }
 
 /* ==========================================================================
+   Follow-Up Reply, Versioned Snapshots & Diff Comparison
+   ========================================================================== */
+.followup-card,
+.snapshots-card,
+.reply-templates-card {
+  margin-top: 1.5rem;
+}
+
+.field-label {
+  display: block;
+  font-size: 0.78rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  color: var(--ink-charcoal);
+  margin-bottom: 0.45rem;
+}
+
+.message-textarea-sm {
+  min-height: 110px;
+}
+
+.followup-diff-output,
+.version-diff-output {
+  margin-top: 1.15rem;
+  padding-top: 1.1rem;
+  border-top: 1px solid var(--border-beige);
+}
+
+.diff-header h3,
+.subpanel-title {
+  margin: 0 0 0.75rem;
+  font-family: var(--font-serif);
+  font-size: 1.05rem;
+  font-weight: 600;
+  color: var(--ink-black);
+}
+
+.diff-grid {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 1rem;
+}
+
+.diff-subsection {
+  background: var(--bg-cream);
+  border: 1px solid var(--border-beige);
+  border-radius: var(--radius-md);
+  padding: 0.85rem 1rem;
+}
+
+.diff-subsection-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  margin-bottom: 0.5rem;
+}
+
+.diff-subsection-header h4 {
+  margin: 0;
+  font-size: 0.84rem;
+  font-weight: 700;
+  color: var(--ink-black);
+}
+
+.diff-list {
+  margin: 0;
+  padding-left: 1.15rem;
+  font-size: 0.84rem;
+  color: var(--ink-charcoal);
+  display: flex;
+  flex-direction: column;
+  gap: 0.3rem;
+}
+
+.diff-empty,
+.diff-notice {
+  margin: 0;
+  font-size: 0.84rem;
+  color: var(--ink-muted);
+}
+
+.snapshots-layout {
+  display: grid;
+  grid-template-columns: 1fr 1.35fr;
+  gap: 1.5rem;
+  align-items: start;
+}
+
+.snapshots-list {
+  display: flex;
+  flex-direction: column;
+  gap: 0.65rem;
+}
+
+.snapshot-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  padding: 0.75rem 0.9rem;
+  background: #FFFFFF;
+  border: 1px solid var(--border-beige);
+  border-radius: var(--radius-md);
+}
+
+.snapshot-title-row {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  font-size: 0.9rem;
+  color: var(--ink-black);
+}
+
+.version-pill {
+  display: inline-block;
+  padding: 0.1rem 0.45rem;
+  border-radius: 4px;
+  background: var(--ink-black);
+  color: var(--bg-light-cream);
+  font-size: 0.74rem;
+  font-weight: 700;
+}
+
+.snapshot-meta {
+  font-size: 0.78rem;
+  color: var(--ink-muted);
+  margin-top: 0.2rem;
+}
+
+.snapshot-actions {
+  display: flex;
+  align-items: center;
+  gap: 0.35rem;
+  flex-shrink: 0;
+}
+
+.compare-selectors {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 0.85rem;
+}
+
+.header-actions-group {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  flex-wrap: wrap;
+}
+
+.project-switcher select {
+  padding: 0.42rem 0.7rem;
+  border: 1px solid var(--border-beige);
+  border-radius: var(--radius-sm);
+  background: var(--bg-cream);
+  color: var(--ink-black);
+  font-family: inherit;
+  font-size: 0.82rem;
+  font-weight: 600;
+  max-width: 260px;
+}
+
+.snapshot-reminder {
+  margin-top: 1rem;
+  padding: 0.85rem 1rem;
+  background: var(--accent-orange-soft);
+  border: 1px solid var(--accent-orange-border);
+  border-radius: var(--radius-md);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.85rem;
+  flex-wrap: wrap;
+  font-size: 0.88rem;
+  color: var(--ink-black);
+}
+
+.snapshot-reply-text {
+  margin-top: 0.35rem;
+  font-size: 0.84rem;
+  color: var(--ink-charcoal);
+  background: var(--bg-cream);
+  border-left: 3px solid var(--border-strong);
+  padding: 0.35rem 0.6rem;
+  border-radius: 0 4px 4px 0;
+  white-space: pre-wrap;
+  word-break: break-word;
+}
+
+.compare-context-box {
+  margin-bottom: 1rem;
+  padding: 0.75rem 0.9rem;
+  background: var(--bg-cream);
+  border: 1px solid var(--border-beige);
+  border-radius: var(--radius-sm);
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+  font-size: 0.82rem;
+  color: var(--ink-charcoal);
+}
+
+.compare-context-line {
+  white-space: pre-wrap;
+  word-break: break-word;
+}
+
+/* ==========================================================================
+   Client Reply Templates
+   ========================================================================== */
+.templates-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 1.1rem;
+}
+
+.template-item {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+}
+
+.template-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+}
+
+.template-header label {
+  font-size: 0.82rem;
+  font-weight: 700;
+  color: var(--ink-black);
+}
+
+.template-textarea {
+  min-height: 150px;
+  font-size: 0.84rem;
+}
+
+/* ==========================================================================
+   Accessible Confirmation Modal
+   ========================================================================== */
+.modal-backdrop {
+  position: fixed;
+  inset: 0;
+  background: rgba(25, 25, 22, 0.52);
+  display: grid;
+  place-items: center;
+  padding: 1rem;
+  z-index: 120;
+}
+
+.modal-card {
+  width: 100%;
+  max-width: 460px;
+  background: var(--bg-light-cream);
+  border: 1px solid var(--border-beige);
+  border-radius: var(--radius-lg);
+  padding: 1.5rem;
+  box-shadow: var(--shadow-md);
+}
+
+.modal-card h2 {
+  margin: 0 0 0.5rem;
+  font-family: var(--font-serif);
+  font-size: 1.35rem;
+  color: var(--ink-black);
+}
+
+.modal-card p {
+  margin: 0 0 1.25rem;
+  font-size: 0.92rem;
+  color: var(--ink-charcoal);
+}
+
+.modal-actions {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 0.65rem;
+}
+
+/* ==========================================================================
+   Print-Only Read-Only Brief Sheet
+   ========================================================================== */
+.print-only {
+  display: none;
+}
+
+@media print {
+  body {
+    background: #FFFFFF !important;
+    color: #191916 !important;
+    font-size: 11pt;
+    line-height: 1.5;
+  }
+
+  .app-shell {
+    display: none !important;
+  }
+
+  .print-only {
+    display: block !important;
+    max-width: 100%;
+    padding: 0;
+    margin: 0;
+  }
+
+  .print-header {
+    border-bottom: 2px solid #191916;
+    padding-bottom: 0.75rem;
+    margin-bottom: 1.25rem;
+  }
+
+  .print-header h1 {
+    margin: 0 0 0.25rem;
+    font-family: var(--font-serif);
+    font-size: 20pt;
+  }
+
+  .print-meta {
+    margin: 0;
+    font-size: 9pt;
+    color: #59554C;
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+  }
+
+  .print-section {
+    margin-bottom: 1.25rem;
+    break-inside: avoid;
+  }
+
+  .print-section h2 {
+    margin: 0 0 0.5rem;
+    font-family: var(--font-serif);
+    font-size: 14pt;
+    border-bottom: 1px solid #D9D0C1;
+    padding-bottom: 0.2rem;
+  }
+
+  .print-subheading {
+    margin: 0.65rem 0 0.25rem;
+    font-size: 10.5pt;
+    font-weight: 700;
+  }
+
+  .print-brief-list {
+    margin: 0;
+    display: grid;
+    grid-template-columns: 180px 1fr;
+    gap: 0.35rem 1rem;
+  }
+
+  .print-brief-list dt {
+    font-weight: 700;
+    color: #383630;
+  }
+
+  .print-brief-list dd {
+    margin: 0;
+  }
+
+  .print-list {
+    margin: 0.25rem 0 0.5rem;
+    padding-left: 1.25rem;
+  }
+}
+
+/* ==========================================================================
    Responsive Breakpoints
    ========================================================================== */
 @media (max-width: 960px) {
   .analyse-grid,
   .findings-columns,
-  .brief-grid {
+  .brief-grid,
+  .snapshots-layout,
+  .diff-grid,
+  .templates-grid {
     grid-template-columns: 1fr;
   }
 
@@ -1394,7 +1792,8 @@ mark.is-selected {
     grid-column: span 1;
   }
 
-  .form-grid {
+  .form-grid,
+  .compare-selectors {
     grid-template-columns: 1fr;
   }
 
@@ -1419,10 +1818,13 @@ mark.is-selected {
     display: none;
   }
 
+  .snapshot-row,
   .question-row {
     flex-direction: column;
+    align-items: stretch;
   }
 
+  .snapshot-actions,
   .question-actions {
     align-self: flex-end;
   }
@@ -1431,4 +1833,27 @@ mark.is-selected {
     flex-wrap: wrap;
     max-width: 100%;
   }
+}
+
+.removed-findings-card {
+  margin-top: 1.25rem;
+}
+
+.removed-list {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+}
+
+.removed-item {
+  padding: 0.6rem 0.8rem;
+  background: var(--bg-cream);
+  border: 1px solid var(--border-beige);
+  border-radius: var(--radius-sm);
+  font-size: 0.88rem;
+  color: var(--ink-charcoal);
+}
+
+.removed-quote {
+  color: var(--ink-muted);
 }

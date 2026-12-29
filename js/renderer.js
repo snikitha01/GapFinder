@@ -37,21 +37,60 @@
     return node;
   }
 
+  function captureFocus(container) {
+    const active = document.activeElement;
+    if (!active || !container || !container.contains(active)) return null;
+    const action = active.getAttribute('data-action');
+    const id = active.getAttribute('data-id');
+    if (action && id) {
+      return { action: action, id: id };
+    }
+    return null;
+  }
+
+  function restoreFocus(container, token) {
+    if (!token || !container) return;
+    const target = container.querySelector(
+      '[data-action="' + token.action + '"][data-id="' + token.id + '"]'
+    );
+    if (target) {
+      target.focus();
+    }
+  }
+
   function render(state) {
+    const checklistEl = document.getElementById('checklist-list');
+    const questionsEl = document.getElementById('questions-groups');
+    const checklistFocus = captureFocus(checklistEl);
+    const questionsFocus = captureFocus(questionsEl);
+
     renderNavigation(state);
     renderSummary(state);
     renderHighlighter(state);
+    renderFollowUp(state);
+    renderSnapshots(state);
     renderFindings(state);
     renderBrief(state);
     renderChecklist(state);
     renderQuestions(state);
+    renderReplyTemplates(state);
+    renderPrintSheet(state);
+
+    restoreFocus(checklistEl, checklistFocus);
+    restoreFocus(questionsEl, questionsFocus);
   }
 
   function renderNavigation(state) {
     const tabs = document.querySelectorAll('.nav-tab');
     tabs.forEach(function (tab) {
       const sec = tab.getAttribute('data-section');
-      tab.classList.toggle('is-active', sec === state.activeSection);
+      const isActive = sec === state.activeSection;
+      tab.classList.toggle('is-active', isActive);
+      if (isActive) {
+        tab.setAttribute('aria-current', 'step');
+      } else {
+        tab.removeAttribute('aria-current');
+      }
     });
 
     const sections = document.querySelectorAll('.workspace-section');
@@ -71,6 +110,11 @@
   function renderSummary(state) {
     const strip = document.getElementById('summary-strip');
     const analyseFooter = document.getElementById('analyse-footer');
+    const topSaveBtn = document.getElementById('btn-save-snapshot');
+    const panelSaveBtn = document.getElementById('btn-save-snapshot-panel');
+
+    if (topSaveBtn) topSaveBtn.classList.toggle('is-hidden', !state.hasAnalyzed);
+    if (panelSaveBtn) panelSaveBtn.classList.toggle('is-hidden', !state.hasAnalyzed);
 
     if (!state.hasAnalyzed) {
       strip.classList.add('is-hidden');
@@ -81,7 +125,7 @@
     strip.classList.remove('is-hidden');
     analyseFooter.classList.remove('is-hidden');
 
-    const confirmed = state.findings.filter(function (f) { return f.type === 'confirmed'; }).length;
+    const confirmed = state.findings.filter(function (f) { return f.type === 'confirmed' || f.type === 'phased'; }).length;
     const unclear = state.findings.filter(function (f) { return f.type === 'unclear'; }).length;
     const missing = state.findings.filter(function (f) { return f.type === 'missing'; }).length;
 
@@ -185,9 +229,10 @@
     colsEl.classList.remove('is-hidden');
 
     const groups = {
-      confirmed: state.findings.filter(function (f) { return f.type === 'confirmed'; }),
+      confirmed: state.findings.filter(function (f) { return f.type === 'confirmed' || f.type === 'phased'; }),
       unclear: state.findings.filter(function (f) { return f.type === 'unclear'; }),
-      missing: state.findings.filter(function (f) { return f.type === 'missing'; })
+      missing: state.findings.filter(function (f) { return f.type === 'missing'; }),
+      removed: state.findings.filter(function (f) { return f.type === 'removed'; })
     };
 
     document.getElementById('count-confirmed').textContent = String(groups.confirmed.length);
@@ -197,6 +242,32 @@
     renderFindingColumn('list-confirmed', groups.confirmed, state.editingFindingId);
     renderFindingColumn('list-unclear', groups.unclear, state.editingFindingId);
     renderFindingColumn('list-missing', groups.missing, state.editingFindingId);
+
+    // Render Removed from Scope items separately so they are never confused with Missing
+    let removedCard = document.getElementById('removed-findings-card');
+    if (groups.removed.length > 0) {
+      if (!removedCard) {
+        removedCard = el('div', 'card removed-findings-card');
+        removedCard.id = 'removed-findings-card';
+        colsEl.parentNode.insertBefore(removedCard, colsEl.nextSibling);
+      }
+      removedCard.classList.remove('is-hidden');
+      removedCard.innerHTML = '';
+      const hdr = el('div', 'card-header');
+      hdr.appendChild(el('h2', '', 'Removed from Scope (' + groups.removed.length + ')'));
+      hdr.appendChild(el('span', 'card-hint', 'Explicitly dropped or deferred by the client—not missing.'));
+      removedCard.appendChild(hdr);
+      const body = el('div', 'card-body removed-list');
+      groups.removed.forEach(function (rf) {
+        const item = el('div', 'removed-item');
+        item.appendChild(el('strong', '', rf.label));
+        item.appendChild(el('span', 'removed-quote', ' — "' + rf.quote + '"'));
+        body.appendChild(item);
+      });
+      removedCard.appendChild(body);
+    } else if (removedCard) {
+      removedCard.classList.add('is-hidden');
+    }
   }
 
   function renderFindingColumn(containerId, items, editingId) {
@@ -268,6 +339,9 @@
       } else {
         const meta = el('div', 'finding-meta');
         meta.appendChild(el('span', 'finding-category', f.category));
+        if (f.type === 'phased') {
+          meta.appendChild(el('span', 'priority-badge priority-high', 'First-launch priority'));
+        }
         card.appendChild(meta);
 
         card.appendChild(el('h3', 'finding-title', f.label));
@@ -487,10 +561,426 @@
 
     if (!renderedAny) {
       const card = el('div', 'card empty-state-card');
-      card.appendChild(el('p', 'empty-title', 'No open questions remaining'));
-      card.appendChild(el('p', 'empty-text', 'All requirements are confirmed or you can add a custom question above.'));
+      card.appendChild(el('p', 'empty-title', 'All currently identified requirements have been clarified.'));
+      card.appendChild(el('p', 'empty-text', 'No open client questions remain. You can still add a custom question above if needed.'));
       groupsEl.appendChild(card);
     }
+  }
+
+  function formatTimestamp(iso) {
+    if (!iso) return '';
+    try {
+      const d = new Date(iso);
+      return d.toLocaleString(undefined, {
+        month: 'short',
+        day: 'numeric',
+        hour: '2-digit',
+        minute: '2-digit'
+      });
+    } catch (e) {
+      return iso;
+    }
+  }
+
+  function renderDiffListSection(parent, title, badgeClass, items, emptyMsg) {
+    const section = el('div', 'diff-subsection');
+    const hdr = el('div', 'diff-subsection-header');
+    hdr.appendChild(el('h4', '', title));
+    hdr.appendChild(el('span', 'status-badge ' + badgeClass, String(items.length)));
+    section.appendChild(hdr);
+
+    if (!items.length) {
+      section.appendChild(el('p', 'diff-empty', emptyMsg));
+    } else {
+      const ul = el('ul', 'diff-list');
+      items.forEach(function (txt) {
+        ul.appendChild(el('li', '', txt));
+      });
+      section.appendChild(ul);
+    }
+    parent.appendChild(section);
+  }
+
+  function renderFollowUp(state) {
+    const card = document.getElementById('followup-card');
+    const countEl = document.getElementById('followup-count');
+    const reminderEl = document.getElementById('snapshot-reminder');
+    const diffEl = document.getElementById('followup-diff-output');
+    if (!card) return;
+
+    if (!state.hasAnalyzed) {
+      card.classList.add('is-hidden');
+      if (reminderEl) reminderEl.classList.add('is-hidden');
+      diffEl.classList.add('is-hidden');
+      diffEl.innerHTML = '';
+      return;
+    }
+
+    card.classList.remove('is-hidden');
+    if (reminderEl) {
+      reminderEl.classList.toggle('is-hidden', !state.pendingSnapshotReminder);
+    }
+    const n = state.followUpHistory.length;
+    countEl.textContent = n + (n === 1 ? ' reply analysed' : ' replies analysed');
+
+    if (!state.lastFollowUpDiff) {
+      diffEl.classList.add('is-hidden');
+      diffEl.innerHTML = '';
+      return;
+    }
+
+    diffEl.classList.remove('is-hidden');
+    diffEl.innerHTML = '';
+    const diff = state.lastFollowUpDiff;
+
+    const header = el('div', 'diff-header');
+    header.appendChild(el('h3', '', 'Latest Reply Comparison'));
+    diffEl.appendChild(header);
+
+    const removedList = diff.removedFromScope || [];
+    const phasedList = diff.phaseChanged || [];
+    const hasUpdates =
+      diff.missingToConfirmed.length > 0 ||
+      diff.unclearToConfirmed.length > 0 ||
+      removedList.length > 0 ||
+      phasedList.length > 0 ||
+      diff.newlyIntroduced.length > 0;
+
+    if (!hasUpdates) {
+      diffEl.appendChild(
+        el('p', 'diff-notice', 'No new requirements or clarifications were detected in this reply. Unresolved items remain unchanged.')
+      );
+      return;
+    }
+
+    const grid = el('div', 'diff-grid');
+    renderDiffListSection(
+      grid,
+      'Missing → Confirmed',
+      'badge-confirmed',
+      diff.missingToConfirmed.map(function (m) { return m.before + ' → ' + m.after; }),
+      'None resolved in this reply.'
+    );
+    renderDiffListSection(
+      grid,
+      'Unclear → Confirmed',
+      'badge-confirmed',
+      diff.unclearToConfirmed.map(function (u) { return u.before + ' → ' + u.after; }),
+      'None clarified in this reply.'
+    );
+    if (phasedList.length > 0) {
+      renderDiffListSection(
+        grid,
+        'Priority / Phase Changed',
+        'badge-confirmed',
+        phasedList.map(function (p) { return p.label + ' — Prioritised for first launch ("' + p.quote + '")'; }),
+        'None.'
+      );
+    }
+    if (removedList.length > 0) {
+      renderDiffListSection(
+        grid,
+        'Removed from Scope',
+        'badge-missing',
+        removedList.map(function (r) { return r.label + ' ("' + r.quote + '")'; }),
+        'None.'
+      );
+    }
+    renderDiffListSection(
+      grid,
+      'Newly Introduced',
+      'badge-unclear',
+      diff.newlyIntroduced.map(function (nItem) {
+        return '[' + nItem.type.toUpperCase() + '] ' + nItem.label + ' ("' + nItem.quote + '")';
+      }),
+      'No new items introduced.'
+    );
+    renderDiffListSection(
+      grid,
+      'Still Unresolved',
+      'badge-missing',
+      diff.remainingUnresolved.map(function (r) {
+        return '[' + r.type.toUpperCase() + '] ' + r.label;
+      }),
+      'All requirements resolved!'
+    );
+    diffEl.appendChild(grid);
+  }
+
+  function renderSnapshots(state) {
+    const card = document.getElementById('snapshots-card');
+    const projSel = document.getElementById('project-select');
+    const listEl = document.getElementById('snapshots-list');
+    const selA = document.getElementById('compare-version-a');
+    const selB = document.getElementById('compare-version-b');
+    const diffOut = document.getElementById('version-diff-output');
+    if (!card) return;
+
+    const projectCount = (state.allProjects && state.allProjects.length) || 0;
+    if (!state.hasAnalyzed && state.snapshots.length === 0 && projectCount <= 1) {
+      card.classList.add('is-hidden');
+      return;
+    }
+    card.classList.remove('is-hidden');
+
+    // Populate Active Project switcher
+    if (projSel && Array.isArray(state.allProjects)) {
+      projSel.innerHTML = '';
+      state.allProjects.forEach(function (proj) {
+        const opt = el(
+          'option',
+          '',
+          proj.title + ' (' + proj.snapshotCount + (proj.snapshotCount === 1 ? ' snapshot)' : ' snapshots)')
+        );
+        opt.value = proj.id;
+        if (proj.id === state.projectId) opt.selected = true;
+        projSel.appendChild(opt);
+      });
+    }
+
+    // Render saved snapshots list for THIS project only
+    listEl.innerHTML = '';
+    if (state.snapshots.length === 0) {
+      listEl.appendChild(
+        el('p', 'empty-text', 'No snapshots saved yet for this project. Click Save Snapshot to create Version 1 (v1).')
+      );
+    } else {
+      state.snapshots.slice().reverse().forEach(function (snap) {
+        const row = el('div', 'snapshot-row');
+        const info = el('div', 'snapshot-info');
+        const isInitial = snap.version === 1 || snap.sourceType === 'initial';
+        const headingLabel = isInitial
+          ? 'v' + snap.version + ' – Initial Client Request'
+          : 'v' + snap.version + ' – Client Follow-up';
+
+        const titleRow = el('div', 'snapshot-title-row');
+        titleRow.appendChild(el('span', 'version-pill', 'v' + snap.version));
+        titleRow.appendChild(el('strong', '', headingLabel));
+        info.appendChild(titleRow);
+
+        const messageText = isInitial
+          ? 'Original client request: ' + (snap.rawMessage || '')
+          : 'Client reply: ' + (snap.replyText || 'Manual workspace update');
+        info.appendChild(el('div', 'snapshot-reply-text', messageText));
+
+        const cCount = (snap.findings || []).filter(function (f) { return f.type === 'confirmed'; }).length;
+        const uCount = (snap.findings || []).filter(function (f) { return f.type === 'unclear'; }).length;
+        const mCount = (snap.findings || []).filter(function (f) { return f.type === 'missing'; }).length;
+        info.appendChild(
+          el(
+            'div',
+            'snapshot-meta',
+            formatTimestamp(snap.createdAt) +
+              ' · Confirmed: ' + cCount +
+              ' · Unclear: ' + uCount +
+              ' · Missing: ' + mCount
+          )
+        );
+
+        const actions = el('div', 'snapshot-actions');
+        const loadBtn = el('button', 'btn btn-tertiary btn-sm', 'Load');
+        loadBtn.type = 'button';
+        loadBtn.setAttribute('data-action', 'load-snapshot');
+        loadBtn.setAttribute('data-id', snap.id);
+        loadBtn.setAttribute('aria-label', 'Load snapshot version ' + snap.version);
+
+        const delBtn = el('button', 'btn btn-danger-ghost btn-sm', 'Delete');
+        delBtn.type = 'button';
+        delBtn.setAttribute('data-action', 'delete-snapshot');
+        delBtn.setAttribute('data-id', snap.id);
+        delBtn.setAttribute('aria-label', 'Delete snapshot version ' + snap.version);
+
+        actions.appendChild(loadBtn);
+        actions.appendChild(delBtn);
+        row.appendChild(info);
+        row.appendChild(actions);
+        listEl.appendChild(row);
+      });
+    }
+
+    // Populate compare dropdowns
+    selA.innerHTML = '';
+    selB.innerHTML = '';
+    if (state.snapshots.length === 0) {
+      selA.disabled = true;
+      selB.disabled = true;
+      diffOut.innerHTML = '';
+      diffOut.appendChild(el('p', 'diff-empty', 'Save at least two snapshots to compare versions.'));
+      return;
+    }
+
+    selA.disabled = false;
+    selB.disabled = false;
+    state.snapshots.forEach(function (snap) {
+      const isInitial = snap.version === 1 || snap.sourceType === 'initial';
+      const sourceTag = isInitial ? 'Initial Client Request' : 'Client Follow-up';
+      const label = 'v' + snap.version + ' – ' + sourceTag + ' (' + formatTimestamp(snap.createdAt) + ')';
+      const optA = el('option', '', label);
+      optA.value = snap.id;
+      if (snap.id === state.compareVersionA) optA.selected = true;
+      selA.appendChild(optA);
+
+      const optB = el('option', '', label);
+      optB.value = snap.id;
+      if (snap.id === state.compareVersionB) optB.selected = true;
+      selB.appendChild(optB);
+    });
+
+    diffOut.innerHTML = '';
+    if (state.snapshots.length < 2) {
+      diffOut.appendChild(el('p', 'diff-empty', 'Save a second snapshot (e.g. after a client follow-up) to compare two versions.'));
+      return;
+    }
+
+    const snapA = state.snapshots.find(function (s) { return s.id === state.compareVersionA; }) || state.snapshots[0];
+    const snapB = state.snapshots.find(function (s) { return s.id === state.compareVersionB; }) || state.snapshots[state.snapshots.length - 1];
+
+    if (snapA.id === snapB.id) {
+      diffOut.appendChild(el('p', 'diff-empty', 'Select two different versions above to view changes between them.'));
+      return;
+    }
+
+    const comp = global.GapFinderAnalyzer.compareSnapshots(snapA, snapB, BRIEF_FIELDS);
+
+    const contextBox = el('div', 'compare-context-box');
+    const aText = (snapA.version === 1 || snapA.sourceType === 'initial')
+      ? 'v' + snapA.version + ' (Initial Client Request): "' + (snapA.rawMessage || '') + '"'
+      : 'v' + snapA.version + ' (Client Follow-up): "' + (snapA.replyText || '') + '"';
+    const bText = (snapB.version === 1 || snapB.sourceType === 'initial')
+      ? 'v' + snapB.version + ' (Initial Client Request): "' + (snapB.rawMessage || '') + '"'
+      : 'v' + snapB.version + ' (Client Follow-up): "' + (snapB.replyText || '') + '"';
+    contextBox.appendChild(el('div', 'compare-context-line', aText));
+    contextBox.appendChild(el('div', 'compare-context-line', bText));
+    diffOut.appendChild(contextBox);
+
+    const grid = el('div', 'diff-grid');
+
+    renderDiffListSection(
+      grid,
+      'Newly Confirmed (v' + snapA.version + ' → v' + snapB.version + ')',
+      'badge-confirmed',
+      comp.newlyConfirmed.map(function (c) { return c.label + ' (was ' + c.fromType + ')'; }),
+      'No requirements moved to Confirmed.'
+    );
+    renderDiffListSection(
+      grid,
+      'Newly Introduced',
+      'badge-unclear',
+      comp.newlyIntroduced.map(function (n) { return '[' + n.type.toUpperCase() + '] ' + n.label; }),
+      'No new requirements introduced.'
+    );
+    renderDiffListSection(
+      grid,
+      'Still Unresolved in v' + snapB.version,
+      'badge-missing',
+      comp.unresolved.map(function (u) { return '[' + u.type.toUpperCase() + '] ' + u.label; }),
+      'No unresolved items.'
+    );
+    renderDiffListSection(
+      grid,
+      'Project Brief Changes',
+      'badge-confirmed',
+      comp.briefChanges.map(function (b) { return b.label + ': "' + b.before + '" → "' + b.after + '"'; }),
+      'No changes to project brief fields.'
+    );
+
+    const chkItems = [];
+    comp.checklistChanges.added.forEach(function (t) { chkItems.push('Added: ' + t); });
+    comp.checklistChanges.removed.forEach(function (t) { chkItems.push('Removed: ' + t); });
+    comp.checklistChanges.statusChanged.forEach(function (s) {
+      chkItems.push((s.checked ? 'Checked: ' : 'Unchecked: ') + s.text);
+    });
+    renderDiffListSection(
+      grid,
+      'Checklist Changes',
+      'badge-confirmed',
+      chkItems,
+      'No checklist changes between these versions.'
+    );
+
+    diffOut.appendChild(grid);
+  }
+
+  function renderReplyTemplates(state) {
+    if (!state.hasAnalyzed) return;
+    const templates = global.GapFinderState.getReplyTemplates();
+    const scopeEl = document.getElementById('template-scope-hold');
+    const depositEl = document.getElementById('template-deposit-gate');
+    const rangeEl = document.getElementById('template-range-quote');
+
+    if (scopeEl && document.activeElement !== scopeEl) scopeEl.value = templates.scopeHold;
+    if (depositEl && document.activeElement !== depositEl) depositEl.value = templates.depositGate;
+    if (rangeEl && document.activeElement !== rangeEl) rangeEl.value = templates.rangeQuote;
+  }
+
+  function renderPrintSheet(state) {
+    const sheet = document.getElementById('print-sheet');
+    if (!sheet) return;
+    sheet.innerHTML = '';
+
+    if (!state.hasAnalyzed) {
+      sheet.appendChild(el('p', '', 'No project brief has been analysed yet.'));
+      return;
+    }
+
+    const title = global.GapFinderState.deriveProjectTitle(state.brief);
+    const header = el('header', 'print-header');
+    header.appendChild(el('h1', '', title + ' — Project Brief'));
+    header.appendChild(el('p', 'print-meta', 'Generated with GapFinder · Read-Only Client Brief Sheet'));
+    sheet.appendChild(header);
+
+    const briefSec = el('section', 'print-section');
+    briefSec.appendChild(el('h2', '', 'Structured Project Brief'));
+    const dl = el('dl', 'print-brief-list');
+    BRIEF_FIELDS.forEach(function (f) {
+      dl.appendChild(el('dt', '', f.label));
+      dl.appendChild(el('dd', '', state.brief[f.key] || 'To be confirmed'));
+    });
+    briefSec.appendChild(dl);
+    sheet.appendChild(briefSec);
+
+    const statusSec = el('section', 'print-section');
+    statusSec.appendChild(el('h2', '', 'Requirement Statuses'));
+    ['confirmed', 'unclear', 'missing'].forEach(function (type) {
+      const items = state.findings.filter(function (f) { return f.type === type; });
+      const label = type.charAt(0).toUpperCase() + type.slice(1) + ' (' + items.length + ')';
+      statusSec.appendChild(el('h3', 'print-subheading', label));
+      if (!items.length) {
+        statusSec.appendChild(el('p', '', 'None.'));
+      } else {
+        const ul = el('ul', 'print-list');
+        items.forEach(function (f) {
+          const text = f.type === 'missing'
+            ? f.label + ' — To be confirmed'
+            : f.label + ' ("' + f.quote + '")';
+          ul.appendChild(el('li', '', text));
+        });
+        statusSec.appendChild(ul);
+      }
+    });
+    sheet.appendChild(statusSec);
+
+    const chkSec = el('section', 'print-section');
+    chkSec.appendChild(el('h2', '', 'Deliverables Checklist'));
+    const chkUl = el('ul', 'print-list');
+    state.checklist.forEach(function (c) {
+      chkUl.appendChild(el('li', '', (c.checked ? '[x] ' : '[ ] ') + c.text));
+    });
+    chkSec.appendChild(chkUl);
+    sheet.appendChild(chkSec);
+
+    const qSec = el('section', 'print-section');
+    qSec.appendChild(el('h2', '', 'Outstanding Client Questions'));
+    if (!state.questions.length) {
+      qSec.appendChild(el('p', '', 'No open questions remaining.'));
+    } else {
+      const qOl = el('ol', 'print-list');
+      state.questions.forEach(function (q) {
+        qOl.appendChild(el('li', '', '[' + q.priority.toUpperCase() + '] ' + q.text));
+      });
+      qSec.appendChild(qOl);
+    }
+    sheet.appendChild(qSec);
   }
 
   global.GapFinderRenderer = {

@@ -107,7 +107,7 @@
       question: 'What is your maximum budget or target price range for this project?'
     },
     {
-      pattern: /\b(?:nice|sleek|stylish|cool|fresh|minimalist|minimal)\b/gi,
+      pattern: /\b(?:nice|sleek|stylish|cool|fresh|premium|minimalist|minimal)\b/gi,
       label: 'Subjective aesthetic term',
       category: 'Design Expectations',
       priority: 'low',
@@ -115,7 +115,7 @@
       question: 'Do you have brand colours, fonts, or example sites that match the style you have in mind?'
     },
     {
-      pattern: /\b(?:fast|speedy|urgent|right away|immediately)\b/gi,
+      pattern: /\b(?:fast|quick|speedy|urgent|right away|immediately)\b/gi,
       label: 'Unspecified urgent timeline',
       category: 'Timeline & Deadline',
       priority: 'high',
@@ -185,7 +185,7 @@
       explanation: 'Explicitly requests redesigning an existing website.'
     },
     {
-      pattern: /\b(?:portfolio\s+(?:website|site)|blog|booking\s+system)\b/gi,
+      pattern: /\b(?:portfolio\s+(?:website|site)|booking\s+system)\b/gi,
       label: 'Specialized Website',
       deliverable: 'Custom website tailored to stated purpose',
       category: 'Project Type',
@@ -216,11 +216,25 @@
       explanation: 'Explicitly requires mobile device support / responsiveness.'
     },
     {
-      pattern: /\b(?:user\s+auth(?:entication)?|login|sign\s*up|registration|user\s+accounts?)\b/gi,
-      label: 'User authentication / accounts',
-      deliverable: 'User registration and login functionality',
+      pattern: /\b(?:user\s+auth(?:entication)?|member\s+logins?|logins?|sign\s*up|registration|user\s+accounts?)\b/gi,
+      label: 'User authentication / member logins',
+      deliverable: 'User registration and member login functionality',
       category: 'Required Features',
-      explanation: 'Explicitly mentions user login, registration, or accounts.'
+      explanation: 'Explicitly mentions user login, registration, or member accounts.'
+    },
+    {
+      pattern: /\bupi(?:\s+payments?)?\b/gi,
+      label: 'UPI payments',
+      deliverable: 'UPI payment integration',
+      category: 'Required Features',
+      explanation: 'Explicitly requests UPI payment support.'
+    },
+    {
+      pattern: /\bcard\s+payments?\b/gi,
+      label: 'Card payments',
+      deliverable: 'Card payment processing',
+      category: 'Required Features',
+      explanation: 'Explicitly requests card payment support.'
     },
     {
       pattern: /\b(?:payment(?:\s+gateway|\s+integration)?|checkout|stripe|paypal|credit\s+card)\b/gi,
@@ -228,6 +242,13 @@
       deliverable: 'Payment processing and checkout flow',
       category: 'Required Features',
       explanation: 'Explicitly mentions payment or checkout functionality.'
+    },
+    {
+      pattern: /\bblog(?:\s+section)?\b/gi,
+      label: 'Blog section',
+      deliverable: 'Blog section setup',
+      category: 'Required Features',
+      explanation: 'Explicitly mentions a blog.'
     },
     {
       pattern: /\b(?:booking|appointment|reservation|scheduling|calendar)\b/gi,
@@ -303,6 +324,13 @@
 
   const SPECIFIC_DETAIL_RULES = [
     {
+      pattern: /\b(?:\d+\s*[–\-]\s*\d+|up\s+to\s+\d+|maximum\s+\d+)\s+(?:pages?|screens?|views?)(?:\s+max(?:imum)?)?\b/gi,
+      dimension: 'pages',
+      category: 'Scope & Deliverables',
+      labelPrefix: 'Confirmed page/screen limit',
+      explanation: 'Explicitly states a maximum page or screen limit.'
+    },
+    {
       pattern: /\b(\d+)\s+(?:pages?|screens?|views?)\b/gi,
       dimension: 'pages',
       category: 'Scope & Deliverables',
@@ -310,25 +338,39 @@
       explanation: 'Explicitly states the number of pages or screens.'
     },
     {
-      pattern: /\b(?:home\s*page|about\s*(?:us)?\s*page|services?\s*page|contact\s*page|pricing\s*page|faq\s*page)\b/gi,
+      pattern: /\b(?:(?:Home|Projects|About(?:\s+Us)?|Services|Contact|Pricing|FAQ)(?:\s*,\s*(?:and\s+)?(?:Home|Projects|About(?:\s+Us)?|Services|Contact|Pricing|FAQ))+|home\s*page|about\s*(?:us)?\s*page|services?\s*page|contact\s*page|pricing\s*page|faq\s*page)\b/gi,
       dimension: 'named_pages',
       category: 'Scope & Deliverables',
-      labelPrefix: 'Named page',
-      explanation: 'Explicitly names a specific page to include.'
+      labelPrefix: 'Confirmed named pages',
+      explanation: 'Explicitly names specific pages to include.'
     },
     {
-      pattern: /(?:[$£€]\s*\d[\d,]*(?:\.\d{1,2})?(?:\s*[kK])?|\b\d[\d,]*(?:\.\d{1,2})?\s*(?:USD|EUR|GBP|INR|CAD|AUD)\b|\bbudget\s+(?:is|of)\s+[$£€]?\d[\d,]*(?:\s*[kK])?)/gi,
+      pattern: /(?:[$£€₹]\s*\d[\d,]*(?:\.\d{1,2})?(?:\s*[kK])?|\bRs\.?\s*\d[\d,]*(?:\.\d{1,2})?(?:\s*[kK])?|\b\d[\d,]*(?:\.\d{1,2})?\s*(?:USD|EUR|GBP|INR|CAD|AUD)\b|\bbudget\s+(?:is|of)\s+[$£€₹]?\d[\d,]*(?:\s*[kK])?)/gi,
       dimension: 'budget',
       category: 'Budget',
       labelPrefix: 'Confirmed budget',
       explanation: 'Explicitly states a monetary budget figure.'
     },
     {
-      pattern: /\b(?:by\s+(?:january|february|march|april|may|june|july|august|september|october|november|december)\s+\d{1,2}(?:st|nd|rd|th)?(?:\s*,?\s*\d{4})?|by\s+(?:monday|tuesday|wednesday|thursday|friday|saturday|sunday)|within\s+\d+\s+(?:days?|weeks?|months?)|in\s+\d+\s+(?:days?|weeks?|months?)|deadline\s*(?:is|:)?\s*[^\.,;\n]{3,30})/gi,
+      pattern: /\b(?:split\s+\d+\/\d+(?:\s+between\s+[^\.,;\n]{3,40})?|\d+\/\d+\s+(?:milestone|payment)\s+split)\b/gi,
+      dimension: 'milestones',
+      category: 'Budget',
+      labelPrefix: 'Confirmed payment milestones',
+      explanation: 'Explicitly defines payment milestone split.'
+    },
+    {
+      pattern: /\b(?:(?:target\s+launch(?:\s+is)?|launch(?:\s+date)?(?:\s+is)?)\s+(?:january|february|march|april|may|june|july|august|september|october|november|december)\s+\d{1,2}(?:st|nd|rd|th)?(?:\s*,?\s*\d{4})?|by\s+(?:january|february|march|april|may|june|july|august|september|october|november|december)\s+\d{1,2}(?:st|nd|rd|th)?(?:\s*,?\s*\d{4})?|by\s+(?:monday|tuesday|wednesday|thursday|friday|saturday|sunday)|within\s+\d+\s+(?:days?|weeks?|months?)|in\s+\d+\s+(?:days?|weeks?|months?)|(?:timeline|delivery|launch|completion|turnaround)\s*(?:is|will\s+be|:)?\s*(?:around\s+)?\d+\s+(?:days?|weeks?|months?)|deadline\s*(?:is|:)?\s*[^\.,;\n]{3,30})/gi,
       dimension: 'timeline',
       category: 'Timeline & Deadline',
       labelPrefix: 'Confirmed timeline/deadline',
       explanation: 'Explicitly states a concrete timeframe or calendar deadline.'
+    },
+    {
+      pattern: /\b[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}\b/g,
+      dimension: 'contact_email',
+      category: 'Technical Requirements',
+      labelPrefix: 'Confirmed contact email',
+      explanation: 'Explicitly specifies the contact routing email address.'
     },
     {
       pattern: /\b(?:wordpress|shopify|webflow|wix|squarespace|react|next\.?js|vue|angular|html\/css|node\.?js|python|django|laravel|flutter|react\s+native)\b/gi,
@@ -355,12 +397,12 @@
 
   // Special deferred-asset pattern (e.g., "send the logo later", "provide photos next week")
   const DEFERRED_ASSET_RULE = {
-    pattern: /\b(?:will\s+(?:send|provide|share)\s+(?:the\s+)?(?:logo|images|photos|content|copy|text)\s+later)\b/gi,
-    label: 'Deferred client asset: logo/content later',
+    pattern: /\b(?:(?:will|'ll)\s+(?:send|provide|share)\s+(?:the\s+)?(?:logo|images|photos|content|copy|text)\s+later)\b/gi,
+    label: 'Deferred client asset: logo/photos later',
     category: 'Client Responsibilities',
     priority: 'high',
-    explanation: 'Client states they will send branding/content later without a delivery date, creating a dependency risk.',
-    question: 'When will you be able to send the logo and other brand assets so we can plan the design schedule?'
+    explanation: 'Client states they will send branding/photos later without a delivery date, creating a dependency risk.',
+    question: 'When will you be able to send the logo, photos, or other brand assets so we can plan the design schedule?'
   };
 
   // Missing dimension definitions (all 10 required dimensions)
@@ -724,14 +766,16 @@
    * Any unsupported field is explicitly set to "To be confirmed".
    */
   function generateBrief(findings, rawText) {
-    const confirmed = findings.filter(function (f) { return f.type === 'confirmed'; });
+    const confirmed = findings.filter(function (f) { return f.type === 'confirmed' || f.type === 'phased'; });
     const unclear = findings.filter(function (f) { return f.type === 'unclear'; });
 
     const projectTypes = uniqueList(
       confirmed.filter(function (f) { return f.category === 'Project Type'; }).map(function (f) { return f.label; })
     );
     const features = uniqueList(
-      confirmed.filter(function (f) { return f.category === 'Required Features'; }).map(function (f) { return f.label; })
+      confirmed.filter(function (f) { return f.category === 'Required Features'; }).map(function (f) {
+        return f.type === 'phased' ? f.label + ' (first-launch priority)' : f.label;
+      })
     );
     const scopeItems = uniqueList(
       confirmed.filter(function (f) { return f.category === 'Scope & Deliverables'; }).map(function (f) { return f.quote; })
@@ -750,6 +794,13 @@
     );
     const clientResp = uniqueList(
       confirmed.filter(function (f) { return f.category === 'Client Responsibilities'; }).map(function (f) { return f.quote; })
+    );
+    const confirmedDesign = uniqueList(
+      confirmed.filter(function (f) { return f.category === 'Design Expectations' || f.category === 'Scope & Design'; })
+        .map(function (f) { return f.quote; })
+    );
+    const approvalItems = uniqueList(
+      confirmed.filter(function (f) { return f.category === 'Approval & Completion'; }).map(function (f) { return f.quote; })
     );
 
     const unclearDeferred = unclear
@@ -774,14 +825,16 @@
         : (projectTypes.length ? projectTypes.join(', ') + ' (exact page/screen count to be confirmed)' : 'To be confirmed'),
       requiredFeatures: features.length ? features.join(', ') : 'To be confirmed',
       targetAudience: audiences.length ? audiences.join(', ') : 'To be confirmed',
-      designExpectations: unclearDesign.length ? unclearDesign.join('; ') : 'To be confirmed',
+      designExpectations: confirmedDesign.length
+        ? confirmedDesign.join('; ')
+        : (unclearDesign.length ? unclearDesign.join('; ') : 'To be confirmed'),
       timeline: timelines.length ? timelines.join(', ') : 'To be confirmed',
       budget: budgets.length ? budgets.join(', ') : 'To be confirmed',
       clientResponsibilities: clientResp.length
         ? clientResp.join(', ')
         : (unclearDeferred.length ? unclearDeferred.join('; ') : 'To be confirmed'),
       technicalRequirements: techItems.length ? techItems.join(', ') : 'To be confirmed',
-      approvalAndCompletion: 'To be confirmed'
+      approvalAndCompletion: approvalItems.length ? approvalItems.join('; ') : 'To be confirmed'
     };
   }
 
@@ -791,7 +844,7 @@
     let idx = 1;
 
     findings.forEach(function (f) {
-      if (f.type !== 'confirmed') return;
+      if (f.type !== 'confirmed' && f.type !== 'phased') return;
       const text = f.deliverable || f.label;
       const key = text.toLowerCase();
       if (seen.has(key)) return;
@@ -819,10 +872,18 @@
   function generateQuestions(findings) {
     const questions = [];
     const seen = new Set();
+    const confirmedDims = new Set();
+    findings.forEach(function (f) {
+      if (f.type === 'confirmed') {
+        if (f.dimension) confirmedDims.add(f.dimension);
+        if (f.resolvedFromDimension) confirmedDims.add(f.resolvedFromDimension);
+      }
+    });
     let idx = 1;
 
     findings.forEach(function (f) {
       if (f.type !== 'unclear' && f.type !== 'missing') return;
+      if (f.type === 'missing' && f.dimension && confirmedDims.has(f.dimension)) return;
       const qText = f.questionPrompt || ('Could you clarify what you mean by "' + f.quote + '"?');
       const key = qText.toLowerCase();
       if (seen.has(key)) return;
@@ -845,8 +906,472 @@
     return questions;
   }
 
+  function normalizeText(str) {
+    return (str || '').toLowerCase().replace(/\s+/g, ' ').trim();
+  }
+
+  function getFindingStableKey(f) {
+    if (f.type === 'missing' && f.dimension) {
+      return 'dim::' + f.dimension;
+    }
+    if (f.resolvedFromDimension) {
+      return 'dim::' + f.resolvedFromDimension;
+    }
+    return normalizeText(f.category) + '::' + normalizeText(f.label);
+  }
+
+  /**
+   * Analyses a client follow-up reply against the original request and current findings.
+   * Never replaces the original message and never marks a requirement resolved
+   * without explicit supporting evidence in the reply.
+   */
+  function analyzeFollowUp(originalMessage, currentFindings, replyText, previousReplies) {
+    const cleanReply = (replyText || '').trim();
+    if (!cleanReply) {
+      return { status: 'empty', updatedFindings: currentFindings, diff: null };
+    }
+
+    const normReply = normalizeText(cleanReply);
+    if (normReply === normalizeText(originalMessage)) {
+      return { status: 'duplicate', updatedFindings: currentFindings, diff: null };
+    }
+    if (Array.isArray(previousReplies) && previousReplies.some(function (r) { return normalizeText(r.text) === normReply; })) {
+      return { status: 'duplicate', updatedFindings: currentFindings, diff: null };
+    }
+
+    const replyAnalysis = analyze(cleanReply);
+    const replyConfirmed = replyAnalysis.findings.filter(function (f) { return f.type === 'confirmed'; });
+    const replyUnclear = replyAnalysis.findings.filter(function (f) { return f.type === 'unclear'; });
+
+    // Extract explicit quotes for approval/completion/revisions/assets if present in reply
+    const extraEvidence = [];
+    const extraRules = [
+      {
+        dimension: 'revisions',
+        category: 'Approval & Completion',
+        label: 'Confirmed revision limit',
+        pattern: /\b(?:up\s+to\s+\d+\s+(?:design\s+)?revision\s+rounds?|\d+\s+(?:included\s+)?(?:design\s+)?revision\s+rounds?|up\s+to\s+\d+\s+revisions?|\d+\s+rounds?\s+of\s+(?:revisions?|changes?)|unlimited\s+revisions?)\b/i
+      },
+      {
+        dimension: 'approval',
+        category: 'Approval & Completion',
+        label: 'Confirmed approval authority',
+        pattern: /\b(?:[A-Z][a-z]+(?:\s+from\s+[a-z]+)?\s+has\s+final\s+sign[- ]?off|[A-Z][a-z]+(?:\s+[A-Z][a-z]+)?\s+will\s+(?:approve|sign\s*off)|before\s+final\s+sign[- ]?off|approval\s+(?:from|by)\s+[^\.,;\n]{2,35}|i\s+will\s+(?:approve|sign\s*off)|decision\s+maker\s+is\s+[^\.,;\n]{2,35})\b/i
+      },
+      {
+        dimension: 'completion',
+        category: 'Approval & Completion',
+        label: 'Confirmed completion criteria',
+        pattern: /\b(?:complete\s+when\s+[^\.,;\n]{4,50}|launch\s+criteria\s*[:\-]?\s*[^\.,;\n]{4,50}|acceptance\s+criteria\s*[:\-]?\s*[^\.,;\n]{4,50}|ready\s+for\s+launch\s+after\s+[^\.,;\n]{4,45})\b/i
+      },
+      {
+        dimension: 'assets',
+        category: 'Client Responsibilities',
+        label: 'Confirmed asset delivery',
+        pattern: /\b(?:(?:we|i)(?:\s+will|'ll|\s+can)\s+(?:upload|send|provide|share|supply)\s+(?:the\s+)?(?:studio\s+)?(?:logo|copy|text|content|images|photos|branding)[^\.,;\n]{0,45}|(?:logo|copy|content|images|photos)\s+(?:will\s+be\s+ready|are|is\s+ready)[^\.,;\n]{0,30})\b/i
+      },
+      {
+        dimension: 'design',
+        category: 'Design Expectations',
+        label: 'Confirmed design direction',
+        pattern: /\b(?:(?:dark|light|minimal|minimalist|editorial|clean|modern)[\s,]+(?:minimal|clean|modern)?\s*(?:look|style|design|layout|theme|aesthetic)\s+(?:like|similar\s+to|inspired\s+by)\s+[^\.,;\n]{2,40}|(?:design|style|look|theme|aesthetic)\s+(?:like|similar\s+to|inspired\s+by)\s+[^\.,;\n]{2,45}|(?:use|with)\s+(?:brand\s+)?colou?rs?\s+[^\.,;\n]{3,45})\b/i
+      },
+      {
+        dimension: 'audience',
+        category: 'Target Audience',
+        label: 'Confirmed target audience',
+        pattern: /\b(?:target\s+(?:audience|customers|users)\s+(?:are|is|will\s+be)\s+[^\.,;\n]{3,50}|aimed\s+at\s+[^\.,;\n]{3,45}|for\s+(?:local\s+)?(?:customers|families|businesses|students|patients|clients|shoppers)[^\.,;\n]{0,30})\b/i
+      }
+    ];
+
+    extraRules.forEach(function (rule) {
+      const m = cleanReply.match(rule.pattern);
+      if (m) {
+        extraEvidence.push({
+          id: makeId('fu', 1),
+          type: 'confirmed',
+          category: rule.category,
+          label: rule.label + ': ' + m[0].trim(),
+          quote: m[0].trim(),
+          start: -1,
+          end: -1,
+          explanation: 'Explicitly clarified in client follow-up reply.',
+          dimension: rule.dimension,
+          source: 'follow-up'
+        });
+      }
+    });
+
+    const allReplyConfirmed = replyConfirmed.concat(extraEvidence);
+
+    // Map which dimensions have confirmed evidence in the reply
+    const replyDimEvidence = {};
+    allReplyConfirmed.forEach(function (f) {
+      if (f.dimension === 'pages' || f.dimension === 'named_pages') {
+        replyDimEvidence.pages = replyDimEvidence.pages || f;
+      } else if (f.dimension === 'feature') {
+        replyDimEvidence.features = replyDimEvidence.features || f;
+      } else if (f.dimension === 'assets_or_revisions') {
+        if (/revision/i.test(f.quote)) replyDimEvidence.revisions = replyDimEvidence.revisions || f;
+        else replyDimEvidence.assets = replyDimEvidence.assets || f;
+      } else if (f.dimension) {
+        replyDimEvidence[f.dimension] = replyDimEvidence[f.dimension] || f;
+      }
+    });
+
+    const updatedFindings = currentFindings.map(function (item) {
+      return Object.assign({}, item);
+    });
+
+    const missingToConfirmed = [];
+    const unclearToConfirmed = [];
+    const removedFromScope = [];
+    const phaseChanged = [];
+    const newlyClarifiedDetails = [];
+
+    // 0. Detect explicit scope removals & priority/phase changes in reply
+    const removalPatterns = [
+      /(?:dropping|drop|skipping|skip|removing|remove|cutting|cut)\s+(?:the\s+)?(?:custom\s+)?([^\.,;\n—-]{3,40})/gi,
+      /([^\.,;\n]{3,35})\s+(?:is|are)\s+(?:dropped|skipped|removed|out\s+of\s+scope|not\s+needed)\s+(?:for\s+(?:v1|now|phase\s*1))?/gi
+    ];
+    const removalPhrases = [];
+    removalPatterns.forEach(function (re) {
+      let m;
+      while ((m = re.exec(cleanReply)) !== null) {
+        removalPhrases.push({ full: m[0].trim(), target: normalizeText(m[1]) });
+      }
+    });
+
+    const phasePatterns = [
+      /launch\s+(?:the\s+)?([^\.,;\n]{3,45}?)\s+first\b/gi,
+      /(?:prioritise|prioritize)\s+(?:the\s+)?([^\.,;\n]{3,45}?)\s+for\s+(?:v1|first\s+launch|phase\s*1)/gi
+    ];
+    const phasePhrases = [];
+    phasePatterns.forEach(function (re) {
+      let m;
+      while ((m = re.exec(cleanReply)) !== null) {
+        phasePhrases.push({ full: m[0].trim(), target: normalizeText(m[1]) });
+      }
+    });
+
+    updatedFindings.forEach(function (f) {
+      if (f.type !== 'confirmed' && f.type !== 'unclear') return;
+      const fLabelNorm = normalizeText(f.label);
+      const fQuoteNorm = normalizeText(f.quote);
+
+      // Check removal
+      const matchedRemoval = removalPhrases.find(function (rp) {
+        return (
+          (fQuoteNorm && rp.target.indexOf(fQuoteNorm) !== -1) ||
+          (rp.target.indexOf('admin dashboard') !== -1 && fLabelNorm.indexOf('admin') !== -1) ||
+          (rp.target.indexOf('blog') !== -1 && fLabelNorm.indexOf('blog') !== -1)
+        );
+      });
+      if (matchedRemoval) {
+        f.type = 'removed';
+        f.quote = matchedRemoval.full;
+        f.explanation = 'Removed from scope in client follow-up: "' + matchedRemoval.full + '".';
+        f.source = 'follow-up';
+        removedFromScope.push({
+          label: f.label,
+          quote: matchedRemoval.full,
+          category: f.category
+        });
+        return;
+      }
+
+      // Check priority/phase change (e.g., "launch the booking + UPI payments first")
+      const matchedPhase = phasePhrases.find(function (pp) {
+        return (
+          (fQuoteNorm && pp.target.indexOf(fQuoteNorm) !== -1) ||
+          (pp.target.indexOf('booking') !== -1 && fLabelNorm.indexOf('booking') !== -1) ||
+          (pp.target.indexOf('upi') !== -1 && fLabelNorm.indexOf('upi') !== -1)
+        );
+      });
+      if (matchedPhase) {
+        f.type = 'phased';
+        f.phaseNote = 'Prioritised for first launch (v1)';
+        f.explanation = 'Prioritised for first launch (v1) in follow-up: "' + matchedPhase.full + '".';
+        f.source = 'follow-up';
+        phaseChanged.push({
+          label: f.label,
+          quote: matchedPhase.full,
+          category: f.category
+        });
+      }
+    });
+
+    // 1. Check Missing -> Confirmed
+    for (let i = updatedFindings.length - 1; i >= 0; i--) {
+      const f = updatedFindings[i];
+      if (f.type === 'missing' && f.dimension && replyDimEvidence[f.dimension]) {
+        const ev = replyDimEvidence[f.dimension];
+        const beforeLabel = f.label;
+        f.type = 'confirmed';
+        f.resolvedFromDimension = f.dimension;
+        f.label = ev.label;
+        f.quote = ev.quote;
+        f.explanation = 'Resolved in client follow-up: "' + ev.quote + '".';
+        f.source = 'follow-up';
+        if (ev.deliverable) f.deliverable = ev.deliverable;
+        missingToConfirmed.push({
+          key: getFindingStableKey(f),
+          before: beforeLabel + ' (Missing)',
+          after: ev.label + ' — "' + ev.quote + '"',
+          category: f.category
+        });
+        newlyClarifiedDetails.push(ev.label + ' ("' + ev.quote + '")');
+      }
+    }
+
+    // 2. Check Unclear -> Confirmed (only if reply has confirmed evidence in matching category/dimension)
+    updatedFindings.forEach(function (f) {
+      if (f.type !== 'unclear') return;
+      let matchingEvidence = null;
+      if (f.category === 'Budget' && replyDimEvidence.budget) {
+        matchingEvidence = replyDimEvidence.budget;
+      } else if (f.category === 'Timeline & Deadline' && replyDimEvidence.timeline) {
+        matchingEvidence = replyDimEvidence.timeline;
+      } else if (f.category === 'Timeline & Assets' && (replyDimEvidence.timeline || replyDimEvidence.assets)) {
+        matchingEvidence = replyDimEvidence.assets || replyDimEvidence.timeline;
+      } else if (f.category === 'Client Responsibilities' && replyDimEvidence.assets) {
+        matchingEvidence = replyDimEvidence.assets;
+      } else if (f.category === 'Technical Requirements' && replyDimEvidence.technology) {
+        matchingEvidence = replyDimEvidence.technology;
+      } else if ((f.category === 'Design Expectations' || f.category === 'Scope & Design') && replyDimEvidence.design) {
+        matchingEvidence = replyDimEvidence.design;
+      } else if (f.category === 'Scope & Deliverables' && (replyDimEvidence.pages || replyDimEvidence.features)) {
+        matchingEvidence = replyDimEvidence.pages || replyDimEvidence.features;
+      } else if (f.category === 'Scope & Design' && replyDimEvidence.pages) {
+        matchingEvidence = replyDimEvidence.pages;
+      }
+
+      if (matchingEvidence) {
+        const beforeQuote = f.quote;
+        f.type = 'confirmed';
+        f.label = matchingEvidence.label;
+        f.quote = matchingEvidence.quote;
+        f.explanation = 'Clarified in follow-up (previously "' + beforeQuote + '"): "' + matchingEvidence.quote + '".';
+        f.source = 'follow-up';
+        unclearToConfirmed.push({
+          key: getFindingStableKey(f),
+          before: '"' + beforeQuote + '" (Unclear)',
+          after: matchingEvidence.label + ' — "' + matchingEvidence.quote + '"',
+          category: f.category
+        });
+      }
+    });
+
+    // 3. Check newly introduced Confirmed or Unclear items not already in updatedFindings
+    const existingKeys = new Set(updatedFindings.map(getFindingStableKey));
+    const existingQuotes = new Set(
+      updatedFindings
+        .filter(function (f) { return f.quote && f.quote !== 'To be confirmed'; })
+        .map(function (f) { return normalizeText(f.quote); })
+    );
+
+    const newlyIntroduced = [];
+    allReplyConfirmed.concat(replyUnclear).forEach(function (rf) {
+      const k = getFindingStableKey(rf);
+      const qNorm = normalizeText(rf.quote);
+      // Skip if this exact item or quote is already represented
+      if (existingKeys.has(k) || (qNorm && existingQuotes.has(qNorm))) return;
+      // Skip if this item was just marked removed or phased in this reply
+      const isRemovedOrPhased = removedFromScope.concat(phaseChanged).some(function (x) {
+        return (qNorm && normalizeText(x.quote).indexOf(qNorm) !== -1) ||
+          normalizeText(x.label) === normalizeText(rf.label);
+      });
+      if (isRemovedOrPhased) return;
+      // Also skip if it was already used to resolve a missing/unclear item above
+      const alreadyUsed = missingToConfirmed.concat(unclearToConfirmed).some(function (m) {
+        return m.after.indexOf('"' + rf.quote + '"') !== -1;
+      });
+      if (alreadyUsed && rf.type === 'confirmed') return;
+
+      const added = Object.assign({}, rf, {
+        id: makeId('fu', Math.floor(Math.random() * 1000)),
+        start: -1,
+        end: -1,
+        source: 'follow-up',
+        explanation: rf.explanation + ' (Introduced in client follow-up)'
+      });
+      updatedFindings.push(added);
+      existingKeys.add(k);
+      if (qNorm) existingQuotes.add(qNorm);
+      newlyIntroduced.push({
+        type: added.type,
+        label: added.label,
+        quote: added.quote,
+        category: added.category
+      });
+      if (added.type === 'confirmed') {
+        newlyClarifiedDetails.push(added.label + ' ("' + added.quote + '")');
+      }
+    });
+
+    const hasAnyChange =
+      missingToConfirmed.length > 0 ||
+      unclearToConfirmed.length > 0 ||
+      removedFromScope.length > 0 ||
+      phaseChanged.length > 0 ||
+      newlyIntroduced.length > 0;
+
+    if (!hasAnyChange) {
+      return {
+        status: 'no_changes',
+        updatedFindings: currentFindings,
+        diff: {
+          missingToConfirmed: [],
+          unclearToConfirmed: [],
+          removedFromScope: [],
+          phaseChanged: [],
+          newlyIntroduced: [],
+          newlyClarifiedDetails: [],
+          remainingUnresolved: currentFindings.filter(function (f) {
+            return f.type === 'missing' || f.type === 'unclear';
+          })
+        }
+      };
+    }
+
+    const remainingUnresolved = updatedFindings.filter(function (f) {
+      return f.type === 'missing' || f.type === 'unclear';
+    });
+
+    return {
+      status: 'ok',
+      updatedFindings: updatedFindings,
+      diff: {
+        missingToConfirmed: missingToConfirmed,
+        unclearToConfirmed: unclearToConfirmed,
+        removedFromScope: removedFromScope,
+        phaseChanged: phaseChanged,
+        newlyIntroduced: newlyIntroduced,
+        newlyClarifiedDetails: newlyClarifiedDetails,
+        remainingUnresolved: remainingUnresolved
+      }
+    };
+  }
+
+  /**
+   * Compares two saved snapshots (snapA -> snapB) using stable requirement keys.
+   */
+  function compareSnapshots(snapA, snapB, briefFieldDefs) {
+    if (snapA && snapB && snapA.projectId && snapB.projectId && snapA.projectId !== snapB.projectId) {
+      return {
+        error: 'cross_project',
+        newlyConfirmed: [],
+        newlyIntroduced: [],
+        unresolved: [],
+        briefChanges: [],
+        checklistChanges: { added: [], removed: [], statusChanged: [] }
+      };
+    }
+
+    const mapA = {};
+    (snapA.findings || []).forEach(function (f) {
+      mapA[getFindingStableKey(f)] = f;
+    });
+
+    const mapB = {};
+    (snapB.findings || []).forEach(function (f) {
+      mapB[getFindingStableKey(f)] = f;
+    });
+
+    const newlyConfirmed = [];
+    const newlyIntroduced = [];
+    const unresolved = [];
+
+    Object.keys(mapB).forEach(function (key) {
+      const fb = mapB[key];
+      const fa = mapA[key];
+
+      if (fb.type === 'confirmed' && fa && (fa.type === 'missing' || fa.type === 'unclear')) {
+        newlyConfirmed.push({
+          label: fb.label,
+          fromType: fa.type,
+          quote: fb.quote,
+          category: fb.category
+        });
+      } else if (!fa) {
+        newlyIntroduced.push({
+          label: fb.label,
+          type: fb.type,
+          quote: fb.quote,
+          category: fb.category
+        });
+      }
+
+      if (fb.type === 'missing' || fb.type === 'unclear') {
+        unresolved.push({
+          label: fb.label,
+          type: fb.type,
+          quote: fb.quote,
+          category: fb.category
+        });
+      }
+    });
+
+    const briefChanges = [];
+    (briefFieldDefs || []).forEach(function (def) {
+      const valA = (snapA.brief && snapA.brief[def.key]) || 'To be confirmed';
+      const valB = (snapB.brief && snapB.brief[def.key]) || 'To be confirmed';
+      if (valA !== valB) {
+        briefChanges.push({
+          label: def.label,
+          before: valA,
+          after: valB
+        });
+      }
+    });
+
+    const chkMapA = {};
+    (snapA.checklist || []).forEach(function (c) {
+      chkMapA[normalizeText(c.text)] = c;
+    });
+    const chkMapB = {};
+    (snapB.checklist || []).forEach(function (c) {
+      chkMapB[normalizeText(c.text)] = c;
+    });
+
+    const checklistAdded = [];
+    const checklistRemoved = [];
+    const checklistStatusChanged = [];
+
+    Object.keys(chkMapB).forEach(function (k) {
+      if (!chkMapA[k]) {
+        checklistAdded.push(chkMapB[k].text);
+      } else if (chkMapA[k].checked !== chkMapB[k].checked) {
+        checklistStatusChanged.push({
+          text: chkMapB[k].text,
+          checked: chkMapB[k].checked
+        });
+      }
+    });
+    Object.keys(chkMapA).forEach(function (k) {
+      if (!chkMapB[k]) {
+        checklistRemoved.push(chkMapA[k].text);
+      }
+    });
+
+    return {
+      newlyConfirmed: newlyConfirmed,
+      newlyIntroduced: newlyIntroduced,
+      unresolved: unresolved,
+      briefChanges: briefChanges,
+      checklistChanges: {
+        added: checklistAdded,
+        removed: checklistRemoved,
+        statusChanged: checklistStatusChanged
+      }
+    };
+  }
+
   global.GapFinderAnalyzer = {
     analyze: analyze,
+    analyzeFollowUp: analyzeFollowUp,
+    compareSnapshots: compareSnapshots,
+    getFindingStableKey: getFindingStableKey,
     generateBrief: generateBrief,
     generateChecklist: generateChecklist,
     generateQuestions: generateQuestions,
